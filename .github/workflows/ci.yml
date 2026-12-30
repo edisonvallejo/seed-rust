@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tools:
+    name: Tool Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run tool unit tests
+        run: make tools-test
+
+  rust:
+    name: Rust Lint & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: Check formatting & Clippy
+        run: make rust-check
+      - name: Run Cargo tests
+        run: make rust-test
+      - name: Upload Rust test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-test-results
+          path: reports/rust-test-output.txt
+          if-no-files-found: ignore
+
+  traceability:
+    name: Traceability & Coverage Report
+    needs: [tools, rust]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download Rust test results
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: rust-test-results
+          path: reports
+      - name: Generate traceability report & enforce strict gate
+        run: make report-strict REPORT_FLAGS=--github-summary
+      - name: Upload traceability report artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: traceability-report
+          path: |
+            reports/traceability.md
+            reports/traceability.json

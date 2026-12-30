@@ -1,0 +1,22 @@
+# Build directories
+rust/target/
+
+# Generated reports & test artifacts
+reports/*.md
+reports/*.json
+reports/*.xml
+reports/*.txt
+!reports/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.swo
